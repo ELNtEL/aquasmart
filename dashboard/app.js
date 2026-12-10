@@ -18,10 +18,10 @@ const state = {
 };
 
 const ALERT_TYPES = {
-  low_level:  { label: "Niveau bas",     icon: "🔻" },
-  rapid_drop: { label: "Baisse rapide",  icon: "📉" },
-  tray_wet:   { label: "Bac humide",     icon: "💦" },
-  stale:      { label: "Pas de données", icon: "📡" },
+  low_level:  { label: "Niveau bas",     icon: "" },
+  rapid_drop: { label: "Baisse rapide",  icon: "" },
+  tray_wet:   { label: "Bac humide",     icon: "" },
+  stale:      { label: "Pas de données", icon: "" },
 };
 
 // ---------- helpers ----------
@@ -63,9 +63,9 @@ const levelChart = new Chart(levelCtx, {
   data: {
     labels: [],
     datasets: [
-      { label: "Niveau (%)", data: [], borderColor: "#3b82f6", backgroundColor: gradient(levelCtx, "#3b82f6"),
+      { label: "Niveau (%)", data: [], borderColor: "#4ade80", backgroundColor: gradient(levelCtx, "#4ade80"),
         fill: true, yAxisID: "y", pointRadius: 0, borderWidth: 2.5, tension: 0.3 },
-      { label: "Distance (cm)", data: [], borderColor: "#f59e0b", yAxisID: "y1",
+      { label: "Distance (cm)", data: [], borderColor: "#d4a373", yAxisID: "y1",
         pointRadius: 0, borderWidth: 2, borderDash: [6, 4], tension: 0.3 },
       { label: "Seuil bas", data: [], borderColor: "rgba(239,68,68,.6)", yAxisID: "y",
         pointRadius: 0, borderWidth: 1, borderDash: [3, 3] },
@@ -74,10 +74,10 @@ const levelChart = new Chart(levelCtx, {
   options: {
     animation: false, maintainAspectRatio: false,
     interaction: { mode: "index", intersect: false },
-    plugins: { legend: { display: false }, tooltip: { backgroundColor: "#0b1220", padding: 10 } },
+    plugins: { legend: { display: false }, tooltip: { backgroundColor: "#1f1610", padding: 10 } },
     scales: {
       x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } },
-      y: { min: 0, max: 100, grid: { color: "rgba(138,151,178,.12)" }, ticks: { callback: (v) => v + " %" } },
+      y: { min: 0, max: 100, grid: { color: "rgba(176,150,120,.14)" }, ticks: { callback: (v) => v + " %" } },
       y1: { position: "right", grid: { drawOnChartArea: false }, ticks: { callback: (v) => v + " cm" } },
     },
   },
@@ -86,14 +86,14 @@ const levelChart = new Chart(levelCtx, {
 const wetCtx = $("wetChart").getContext("2d");
 const wetChart = new Chart(wetCtx, {
   type: "line",
-  data: { labels: [], datasets: [{ label: "Mouillé", data: [], borderColor: "#22d3ee",
-    backgroundColor: gradient(wetCtx, "#22d3ee"), fill: true, stepped: true, pointRadius: 0, borderWidth: 2 }] },
+  data: { labels: [], datasets: [{ label: "Mouillé", data: [], borderColor: "#86c06c",
+    backgroundColor: gradient(wetCtx, "#86c06c"), fill: true, stepped: true, pointRadius: 0, borderWidth: 2 }] },
   options: {
     animation: false, maintainAspectRatio: false,
     plugins: { legend: { display: false } },
     scales: {
       x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } },
-      y: { min: 0, max: 1, ticks: { stepSize: 1, callback: (v) => (v ? "Mouillé" : "Sec") }, grid: { color: "rgba(138,151,178,.12)" } },
+      y: { min: 0, max: 1, ticks: { stepSize: 1, callback: (v) => (v ? "Mouillé" : "Sec") }, grid: { color: "rgba(176,150,120,.14)" } },
     },
   },
 });
@@ -120,7 +120,7 @@ function renderLatest(d) {
   const wet = !!r.wet;
   $("wetValue").textContent = wet ? "Mouillé" : "Sec";
   $("wetValue").style.color = wet ? cssVar("--red") : cssVar("--green");
-  $("wetIcon").textContent = wet ? "💦" : "✅";
+  $("wetIcon").textContent = wet ? "EAU" : "OK";
   $("wetIcon").className = "kpi-icon " + (wet ? "red" : "green");
   $("wetCard").classList.toggle("danger", wet);
   $("wetSub").textContent = wet ? "Eau détectée sous le réservoir" : "Sonde sous le réservoir";
@@ -178,7 +178,7 @@ function renderAlerts(alerts) {
   // toast for alerts we haven't seen before
   if (state.knownAlertIds) {
     alerts.filter((a) => !state.knownAlertIds.has(a.id)).forEach((a) =>
-      toast(`${ALERT_TYPES[a.type]?.icon || "⚠️"} ${ALERT_TYPES[a.type]?.label || a.type}`, a.message));
+      toast(`${ALERT_TYPES[a.type]?.label || a.type}`, a.message));
   }
   state.knownAlertIds = new Set(alerts.map((a) => a.id));
 
@@ -187,21 +187,21 @@ function renderAlerts(alerts) {
   if (state.alertFilter === "unack") rows = alerts.filter((a) => !a.acknowledged_at);
 
   $("alertRows").innerHTML = rows.length ? rows.map((a) => {
-    const t = ALERT_TYPES[a.type] || { label: a.type, icon: "⚠️" };
+    const t = ALERT_TYPES[a.type] || { label: a.type, icon: "" };
     const st = a.resolved_at
-      ? `<span class="state-resolved">✔ Résolue</span>`
+      ? `<span class="state-resolved">Résolue</span>`
       : `<span class="state-active">● Active</span>`;
     const ack = a.acknowledged_at
       ? `<span class="muted">Acquittée ${fmtTime(a.acknowledged_at)}</span>`
       : `<button class="btn btn-sm btn-primary" data-ack="${a.id}">Acquitter</button>`;
     return `<tr>
       <td>${fmtDate(a.created_at)}</td>
-      <td><span class="tag tag-${escapeHtml(a.type)}">${t.icon} ${t.label}</span></td>
+      <td><span class="tag tag-${escapeHtml(a.type)}">${t.label}</span></td>
       <td>${escapeHtml(a.message)}</td>
       <td>${st}</td>
       <td>${ack}</td>
     </tr>`;
-  }).join("") : `<tr><td colspan="5" class="empty">Aucune alerte 🎉</td></tr>`;
+  }).join("") : `<tr><td colspan="5" class="empty">Aucune alerte</td></tr>`;
 }
 
 function renderStatus(s) {
@@ -215,7 +215,7 @@ function renderStatus(s) {
     stale_after_s: ["Hors ligne après", "s"],
   };
   const items = [
-    ["Broker MQTT", s.mqtt_broker + (s.mqtt_connected ? " ✔" : " ✖")],
+    ["Broker MQTT", s.mqtt_broker + (s.mqtt_connected ? " (connecté)" : " (déconnecté)")],
     ["Stockage", s.influxdb ? "InfluxDB + SQLite" : "SQLite seul"],
     ...Object.entries(s.config).map(([k, v]) => [labels[k]?.[0] || k, `${v} ${labels[k]?.[1] || ""}`]),
   ];

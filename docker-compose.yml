@@ -34,6 +34,15 @@ services:
     volumes:
       - agent-data:/data
 
+  # Fake ESP32 for testing without hardware.
+  # Start it with:  docker compose --profile sim up -d --build
+  simulator:
+    build: .
+    profiles: ["sim"]
+    depends_on: [mosquitto]
+    command: ["python", "-u", "simulator.py", "--host", "mosquitto"]
+    restart: on-failure
+
 volumes:
   influx-data:
   agent-data:
