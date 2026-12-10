@@ -1,6 +1,6 @@
 /* ===== AquaSmart dashboard logic =====
- * Polls the agent.py REST API every 2 s:
- *   GET  /api/status, /api/tanks, /api/latest, /api/history, /api/alerts
+ * Polls the agent.py REST API every 2 s (session cookie = logged-in company):
+ *   GET  /api/me, /api/status, /api/latest, /api/history, /api/alerts
  *   POST /api/alerts/<id>/ack
  */
 
@@ -10,7 +10,6 @@ const REFRESH_MS = 2000;
 
 const $ = (id) => document.getElementById(id);
 const state = {
-  tank: "tank1",
   minutes: 60,
   alertFilter: "all",
   knownAlertIds: null,   // ids seen so far, used to show toasts for new alerts
@@ -27,6 +26,7 @@ const ALERT_TYPES = {
 // ---------- helpers ----------
 async function api(path, options) {
   const res = await fetch(API + path, options);
+  if (res.status === 401) { location.href = "/login"; throw new Error("non connecté"); }
   if (!res.ok) throw new Error(`${path} -> HTTP ${res.status}`);
   return res.json();
 }
@@ -209,13 +209,12 @@ function renderStatus(s) {
 
 // ---------- refresh loop ----------
 async function refresh() {
-  const t = encodeURIComponent(state.tank);
   try {
     const [status, latest, history, alerts] = await Promise.all([
       api("/api/status"),
-      api(`/api/latest?tank=${t}`),
-      api(`/api/history?tank=${t}&minutes=${state.minutes}`),
-      api(`/api/alerts?tank=${t}`),
+      api("/api/latest"),
+      api(`/api/history?minutes=${state.minutes}`),
+      api("/api/alerts"),
     ]);
     renderStatus(status);
     renderLatest(latest);
@@ -228,26 +227,19 @@ async function refresh() {
   }
 }
 
-async function loadTanks() {
+// Identity of the logged-in company (given by the noyau at subscription)
+async function loadMe() {
   try {
-    const tanks = await api("/api/tanks");
-    if (tanks.length) {
-      $("tankSelect").innerHTML = tanks.map((t) => `<option>${escapeHtml(t)}</option>`).join("");
-      state.tank = tanks.includes(state.tank) ? state.tank : tanks[0];
-      $("tankSelect").value = state.tank;
-      $("tankTitle").textContent = state.tank;
-    }
+    const me = await api("/api/me");
+    $("tenantChip").textContent = "Entreprise " + me.tenant_id.slice(0, 8);
+    $("cfgTenant").textContent = me.tenant_id;
+    $("cfgKey").textContent = me.api_key;
+    $("cfgHost").textContent = `${me.mqtt_host}:${me.mqtt_port}`;
+    $("cfgTopic").textContent = me.mqtt_topic;
   } catch (e) { console.error(e); }
 }
 
 // ---------- events ----------
-$("tankSelect").addEventListener("change", (e) => {
-  state.tank = e.target.value;
-  $("tankTitle").textContent = state.tank;
-  state.knownAlertIds = null;
-  refresh();
-});
-
 $("rangeSelect").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   [...$("rangeSelect").children].forEach((x) => x.classList.toggle("active", x === b));
@@ -285,11 +277,11 @@ const navObserver = new IntersectionObserver((entries) => {
       n.classList.toggle("active", n.dataset.section === en.target.id));
   });
 }, { rootMargin: "-40% 0px -55% 0px" });
-["overview", "charts", "alerts"].forEach((id) => navObserver.observe($(id)));
+["overview", "charts", "alerts", "device"].forEach((id) => navObserver.observe($(id)));
 
 // ---------- start ----------
 const savedTheme = localStorage.getItem("aquasmart-theme");
 if (savedTheme) document.documentElement.dataset.theme = savedTheme;
 Chart.defaults.color = cssVar("--muted");
-loadTanks().finally(refresh);
+loadMe().finally(refresh);
 setInterval(refresh, REFRESH_MS);

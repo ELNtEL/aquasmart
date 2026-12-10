@@ -23,22 +23,24 @@
       <a href="#overview" class="nav-item active" data-section="overview">Vue d'ensemble</a>
       <a href="#charts" class="nav-item" data-section="charts">Historique</a>
       <a href="#alerts" class="nav-item" data-section="alerts">Alertes <span id="navAlertBadge" class="badge hidden">0</span></a>
+      <a href="#device" class="nav-item" data-section="device">Mon ESP32</a>
     </nav>
 
     <div class="sidebar-footer">
       <button id="themeToggle" class="btn btn-ghost">Thème</button>
+      <a href="/logout" class="btn btn-ghost">Déconnexion</a>
     </div>
   </aside>
 
   <div class="content">
     <header class="topbar">
       <div>
-        <h1>Réservoir <span id="tankTitle">tank1</span></h1>
+        <h1>Mon réservoir</h1>
         <p class="subtitle" id="lastSeen">En attente de données…</p>
       </div>
       <div class="topbar-controls">
         <span id="onlinePill" class="pill pill-bad"><span class="pulse"></span>Hors ligne</span>
-        <select id="tankSelect" class="select"><option>tank1</option></select>
+        <span class="pill tenant-chip" id="tenantChip" title="ID entreprise (noyau)">…</span>
         <div class="segmented" id="rangeSelect">
           <button data-min="15">15 min</button>
           <button data-min="60" class="active">1 h</button>
@@ -142,6 +144,18 @@
           <thead><tr><th>Date</th><th>Type</th><th>Message</th><th>État</th><th></th></tr></thead>
           <tbody id="alertRows"></tbody>
         </table>
+      </div>
+    </section>
+
+    <!-- DEVICE / noyau identity -->
+    <section id="device" class="card">
+      <div class="card-head"><h2>Mon ESP32 (identité donnée par le noyau)</h2></div>
+      <p class="muted">Copiez ces valeurs en haut de <code>aquasmart_esp32.ino</code> (ou passez-les au simulateur).</p>
+      <div class="config-grid">
+        <span class="muted">TENANT_ID</span><code id="cfgTenant">–</code>
+        <span class="muted">TENANT_KEY</span><code id="cfgKey">–</code>
+        <span class="muted">MQTT_HOST</span><code id="cfgHost">–</code>
+        <span class="muted">Topic</span><code id="cfgTopic">–</code>
       </div>
     </section>
 

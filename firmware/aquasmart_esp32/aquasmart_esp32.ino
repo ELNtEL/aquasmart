@@ -3,8 +3,13 @@
  * - Reads distance from A02YYUW / SEN0311 waterproof ultrasonic sensor (UART, 9600 baud)
  * - Reads a water-presence probe in the tray under the tank (digital pin)
  * - Publishes JSON over WiFi to Mosquitto every PUBLISH_INTERVAL_MS:
- *     topic   aquasmart/<TANK_ID>/telemetry
- *     payload {"distance_cm":42.7,"wet":0,"rssi":-61}
+ *     topic   aquasmart/<TENANT_ID>/telemetry
+ *     payload {"key":"<TENANT_KEY>","distance_cm":42.7,"wet":0,"rssi":-61}
+ *
+ * TENANT_ID / TENANT_KEY come from the noyau: when your company subscribes to
+ * AquaSmart in the noyau catalogue, the agent receives them. Log in to the
+ * AquaSmart dashboard with the key and copy both values from the "Mon ESP32" card.
+ * The agent drops any message whose key does not match the tenant.
  *
  * Libraries (Arduino Library Manager): PubSubClient (Nick O'Leary)
  * Board: "ESP32 Dev Module"
@@ -24,7 +29,8 @@ const char* WIFI_SSID     = "YOUR_WIFI";
 const char* WIFI_PASSWORD = "YOUR_PASSWORD";
 const char* MQTT_HOST     = "192.168.1.10";   // IP of the PC running Mosquitto
 const uint16_t MQTT_PORT  = 1883;
-const char* TANK_ID       = "tank1";
+const char* TENANT_ID     = "PASTE_TENANT_ID";   // company ID from the noyau
+const char* TENANT_KEY    = "PASTE_TENANT_KEY";  // tak_... key from the noyau
 const unsigned long PUBLISH_INTERVAL_MS = 5000;
 // --------------------------------
 
@@ -36,7 +42,7 @@ const bool WET_ACTIVE_LOW = true;
 HardwareSerial US(2);
 WiFiClient wifiClient;
 PubSubClient mqtt(wifiClient);
-char topic[64];
+char topic[128];
 float lastDistanceCm = -1;
 
 // A02YYUW frame: 0xFF, DATA_H, DATA_L, SUM  (distance in mm)
@@ -91,7 +97,7 @@ void connectWifi() {
 
 void connectMqtt() {
   while (!mqtt.connected()) {
-    String id = String("aquasmart-") + TANK_ID + "-" + String((uint32_t)ESP.getEfuseMac(), HEX);
+    String id = String("aquasmart-") + String(TENANT_ID).substring(0, 8) + "-" + String((uint32_t)ESP.getEfuseMac(), HEX);
     Serial.printf("MQTT: connecting to %s:%u ... ", MQTT_HOST, MQTT_PORT);
     if (mqtt.connect(id.c_str())) {
       Serial.println("OK");
@@ -106,9 +112,10 @@ void setup() {
   Serial.begin(115200);
   US.begin(9600, SERIAL_8N1, US_RX_PIN, US_TX_PIN);
   pinMode(WET_PIN, INPUT_PULLUP);
-  snprintf(topic, sizeof(topic), "aquasmart/%s/telemetry", TANK_ID);
+  snprintf(topic, sizeof(topic), "aquasmart/%s/telemetry", TENANT_ID);
   connectWifi();
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
+  mqtt.setBufferSize(512);                       // topic + key are longer than the 256 B default
 }
 
 unsigned long lastPublish = 0;
@@ -128,9 +135,9 @@ void loop() {
       if (lastDistanceCm < 0) return;              // nothing to send yet
     }
     int wet = readWet();
-    char payload[96];
-    snprintf(payload, sizeof(payload), "{\"distance_cm\":%.1f,\"wet\":%d,\"rssi\":%d}",
-             lastDistanceCm, wet, WiFi.RSSI());
+    char payload[192];
+    snprintf(payload, sizeof(payload), "{\"key\":\"%s\",\"distance_cm\":%.1f,\"wet\":%d,\"rssi\":%d}",
+             TENANT_KEY, lastDistanceCm, wet, WiFi.RSSI());
     bool ok = mqtt.publish(topic, payload);
     Serial.printf("%s %s -> %s\n", ok ? "PUB" : "FAIL", topic, payload);
   }

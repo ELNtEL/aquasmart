@@ -234,3 +234,14 @@ tbody tr:hover { background: rgba(76,175,80,.05); }
   .span-2, .stats, .tank-card { grid-column: span 1; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ----- Login + tenant (noyau integration) ----- */
+.login-page { align-items: center; justify-content: center; padding: 24px; }
+.login-card { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 14px; }
+.login-input { width: 100%; cursor: text; font-family: ui-monospace, Consolas, monospace; }
+.login-error { color: var(--red); font-size: 13px; margin: 0; }
+.tenant-chip { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.config-grid { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; align-items: center; font-size: 13px; }
+.config-grid code { font-family: ui-monospace, Consolas, monospace; background: var(--bg-2); border: 1px solid var(--card-border);
+  border-radius: 8px; padding: 5px 8px; word-break: break-all; }
+a.btn { text-decoration: none; display: inline-block; }

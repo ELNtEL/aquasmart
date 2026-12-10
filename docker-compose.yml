@@ -31,16 +31,24 @@ services:
       SQLITE_PATH: /data/aquasmart.db
       EMPTY_DISTANCE_CM: "120"
       FULL_DISTANCE_CM: "20"
+      # the noyau runs on the PC (start.bat, port 8000)
+      NOYAU_URL: http://host.docker.internal:8000
+      SECRET_KEY: change-me-aquasmart
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - agent-data:/data
 
-  # Fake ESP32 for testing without hardware.
-  # Start it with:  docker compose --profile sim up -d --build
+  # Fake ESP32 for testing without hardware. Needs the identity from the noyau:
+  #   set TENANT_ID=...  then  set TENANT_KEY=...  then  docker compose --profile sim up --build
   simulator:
     build: .
     profiles: ["sim"]
     depends_on: [mosquitto]
     command: ["python", "-u", "simulator.py", "--host", "mosquitto"]
+    environment:
+      TENANT_ID: ${TENANT_ID:-}
+      TENANT_KEY: ${TENANT_KEY:-}
     restart: on-failure
 
 volumes:

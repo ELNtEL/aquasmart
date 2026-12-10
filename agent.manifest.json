@@ -1,0 +1,30 @@
+{
+  "slug": "aquasmart",
+  "name": "AquaSmart - Surveillance de reservoir d'eau",
+  "version": "1.0.0",
+  "description": "Agent IoT qui surveille un reservoir d'eau (capteur ultrason A02YYUW sur ESP32) : niveau en %, historique, alertes niveau bas, baisse rapide, bac humide et perte de communication.",
+  "filiere": "iot",
+  "category": "capteur",
+  "developer": {
+    "name": "Equipe AquaSmart",
+    "email": "aquasmart@estin.dz"
+  },
+  "team_name": "AquaSmart",
+  "pricing_model": "flat_monthly",
+  "price": 0,
+  "resource_requirements": {
+    "cpu": "0.5",
+    "memory_mb": 256
+  },
+  "endpoints": {
+    "base_url": "http://localhost:5000",
+    "health": "/health",
+    "activate": "/tenant/activate",
+    "deactivate": "/tenant/deactivate",
+    "status": "/tenant/{tenant_id}/status",
+    "config_schema": "/config-schema",
+    "exchange_notify": "/exchange/notify"
+  },
+  "produces": [],
+  "consumes": []
+}

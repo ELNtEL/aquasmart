@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AquaSmart · Connexion</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="login-page">
+  <form class="card login-card" method="post" action="/login">
+    <div class="brand">
+      <div class="brand-logo">AS</div>
+      <div>
+        <div class="brand-name">AquaSmart</div>
+        <div class="brand-sub">Connexion entreprise</div>
+      </div>
+    </div>
+    <p class="muted">
+      Souscrivez à AquaSmart dans le catalogue du noyau, puis copiez la
+      <b>clé API du tenant</b> affichée dans <b>Mon compte</b>.
+    </p>
+    <label for="key" class="muted">Clé API du tenant</label>
+    <input id="key" name="key" class="select login-input" placeholder="tak_..." autocomplete="off" required>
+    <p id="error" class="login-error hidden">Clé inconnue. Vérifiez que la souscription est active dans le noyau.</p>
+    <button class="btn btn-primary" type="submit">Ouvrir mon tableau de bord</button>
+  </form>
+  <script>
+    const t = localStorage.getItem("aquasmart-theme");
+    if (t) document.documentElement.dataset.theme = t;
+    if (new URLSearchParams(location.search).has("error"))
+      document.getElementById("error").classList.remove("hidden");
+  </script>
+</body>
+</html>
