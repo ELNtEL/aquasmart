@@ -1,0 +1,39 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports: ["1883:1883"]
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  influxdb:
+    image: influxdb:2.7
+    ports: ["8086:8086"]
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: aquasmart123
+      DOCKER_INFLUXDB_INIT_ORG: aquasmart
+      DOCKER_INFLUXDB_INIT_BUCKET: water
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: aquasmart-dev-token
+    volumes:
+      - influx-data:/var/lib/influxdb2
+
+  agent:
+    build: .
+    ports: ["5000:5000"]
+    depends_on: [mosquitto, influxdb]
+    environment:
+      MQTT_HOST: mosquitto
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_TOKEN: aquasmart-dev-token
+      INFLUX_ORG: aquasmart
+      INFLUX_BUCKET: water
+      SQLITE_PATH: /data/aquasmart.db
+      EMPTY_DISTANCE_CM: "120"
+      FULL_DISTANCE_CM: "20"
+    volumes:
+      - agent-data:/data
+
+volumes:
+  influx-data:
+  agent-data:

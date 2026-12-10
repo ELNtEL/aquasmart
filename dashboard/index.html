@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AquaSmart · Supervision du réservoir</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">💧</div>
+      <div>
+        <div class="brand-name">AquaSmart</div>
+        <div class="brand-sub">Supervision IoT</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <a href="#overview" class="nav-item active" data-section="overview">📊 Vue d'ensemble</a>
+      <a href="#charts" class="nav-item" data-section="charts">📈 Historique</a>
+      <a href="#alerts" class="nav-item" data-section="alerts">🔔 Alertes <span id="navAlertBadge" class="badge hidden">0</span></a>
+      <a href="#system" class="nav-item" data-section="system">⚙️ Système</a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="conn-row"><span class="dot" id="dotMqtt"></span> MQTT</div>
+      <div class="conn-row"><span class="dot" id="dotInflux"></span> InfluxDB</div>
+      <div class="conn-row"><span class="dot" id="dotDevice"></span> ESP32</div>
+      <button id="themeToggle" class="btn btn-ghost">🌓 Thème</button>
+    </div>
+  </aside>
+
+  <div class="content">
+    <header class="topbar">
+      <div>
+        <h1>Réservoir <span id="tankTitle">tank1</span></h1>
+        <p class="subtitle" id="lastSeen">En attente de données…</p>
+      </div>
+      <div class="topbar-controls">
+        <span id="onlinePill" class="pill pill-bad"><span class="pulse"></span>Hors ligne</span>
+        <select id="tankSelect" class="select"><option>tank1</option></select>
+        <div class="segmented" id="rangeSelect">
+          <button data-min="15">15 min</button>
+          <button data-min="60" class="active">1 h</button>
+          <button data-min="360">6 h</button>
+          <button data-min="1440">24 h</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- OVERVIEW -->
+    <section id="overview" class="grid">
+      <div class="card tank-card">
+        <div class="card-head"><h2>Niveau d'eau</h2><span id="levelTrend" class="trend">–</span></div>
+        <div class="tank-wrap">
+          <div class="tank" id="tankVisual">
+            <div class="water" id="water">
+              <svg class="wave" viewBox="0 0 1200 60" preserveAspectRatio="none">
+                <path d="M0,30 C150,60 350,0 600,30 C850,60 1050,0 1200,30 L1200,60 L0,60 Z"></path>
+              </svg>
+            </div>
+            <div class="tank-mark" style="bottom:20%"><span>20 %</span></div>
+            <div class="tank-label"><div><span id="levelValue">–</span><small>%</small></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card kpi">
+        <div class="kpi-icon blue">📏</div>
+        <div class="kpi-body">
+          <h2>Distance capteur</h2>
+          <div class="kpi-value"><span id="distanceValue">–</span><small> cm</small></div>
+          <div class="kpi-sub">Ultrason A02YYUW</div>
+        </div>
+      </div>
+
+      <div class="card kpi" id="wetCard">
+        <div class="kpi-icon green" id="wetIcon">✅</div>
+        <div class="kpi-body">
+          <h2>Capteur d'eau (bac)</h2>
+          <div class="kpi-value" id="wetValue">–</div>
+          <div class="kpi-sub" id="wetSub">Sonde sous le réservoir</div>
+        </div>
+      </div>
+
+      <div class="card kpi">
+        <div class="kpi-icon amber">🔔</div>
+        <div class="kpi-body">
+          <h2>Alertes actives</h2>
+          <div class="kpi-value" id="activeAlerts">0</div>
+          <div class="kpi-sub" id="lastAlert">Aucune alerte</div>
+        </div>
+      </div>
+
+      <div class="card kpi">
+        <div class="kpi-icon purple">📶</div>
+        <div class="kpi-body">
+          <h2>Signal WiFi</h2>
+          <div class="kpi-value"><span id="rssiValue">–</span><small> dBm</small></div>
+          <div class="signal" id="signalBars"><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+
+      <div class="card stats">
+        <h2>Statistiques sur la période</h2>
+        <div class="stats-grid">
+          <div><span class="stat-label">Min</span><span class="stat-val" id="statMin">–</span></div>
+          <div><span class="stat-label">Moy.</span><span class="stat-val" id="statAvg">–</span></div>
+          <div><span class="stat-label">Max</span><span class="stat-val" id="statMax">–</span></div>
+          <div><span class="stat-label">Mesures</span><span class="stat-val" id="statCount">–</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHARTS -->
+    <section id="charts" class="grid">
+      <div class="card span-2">
+        <div class="card-head">
+          <h2>Niveau (%) et distance (cm)</h2>
+          <div class="legend-inline"><span class="lg lg-blue"></span>Niveau <span class="lg lg-amber"></span>Distance</div>
+        </div>
+        <div class="chart-box"><canvas id="levelChart"></canvas></div>
+      </div>
+      <div class="card span-2">
+        <div class="card-head"><h2>Capteur d'eau</h2><span class="muted">0 = sec · 1 = mouillé</span></div>
+        <div class="chart-box small"><canvas id="wetChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ALERTS -->
+    <section id="alerts" class="card">
+      <div class="card-head">
+        <h2>Journal des alertes</h2>
+        <div class="segmented" id="alertFilter">
+          <button data-f="all" class="active">Toutes</button>
+          <button data-f="active">Actives</button>
+          <button data-f="unack">Non acquittées</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Type</th><th>Message</th><th>État</th><th></th></tr></thead>
+          <tbody id="alertRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SYSTEM -->
+    <section id="system" class="card">
+      <div class="card-head"><h2>Configuration du système</h2></div>
+      <div class="config-grid" id="configGrid"></div>
+    </section>
+
+    <footer class="footer">AquaSmart · ESTIN 2026/2027 · actualisation toutes les 2 s</footer>
+  </div>
+
+  <div id="toasts" class="toasts"></div>
+  <script src="app.js"></script>
+</body>
+</html>
