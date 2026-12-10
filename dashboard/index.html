@@ -23,13 +23,9 @@
       <a href="#overview" class="nav-item active" data-section="overview">Vue d'ensemble</a>
       <a href="#charts" class="nav-item" data-section="charts">Historique</a>
       <a href="#alerts" class="nav-item" data-section="alerts">Alertes <span id="navAlertBadge" class="badge hidden">0</span></a>
-      <a href="#system" class="nav-item" data-section="system">Système</a>
     </nav>
 
     <div class="sidebar-footer">
-      <div class="conn-row"><span class="dot" id="dotMqtt"></span> MQTT</div>
-      <div class="conn-row"><span class="dot" id="dotInflux"></span> InfluxDB</div>
-      <div class="conn-row"><span class="dot" id="dotDevice"></span> ESP32</div>
       <button id="themeToggle" class="btn btn-ghost">Thème</button>
     </div>
   </aside>
@@ -147,12 +143,6 @@
           <tbody id="alertRows"></tbody>
         </table>
       </div>
-    </section>
-
-    <!-- SYSTEM -->
-    <section id="system" class="card">
-      <div class="card-head"><h2>Configuration du système</h2></div>
-      <div class="config-grid" id="configGrid"></div>
     </section>
 
     <footer class="footer">AquaSmart · ESTIN 2026/2027 · actualisation toutes les 2 s</footer>

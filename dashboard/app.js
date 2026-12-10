@@ -102,7 +102,6 @@ const wetChart = new Chart(wetCtx, {
 function renderLatest(d) {
   $("onlinePill").className = "pill " + (d.online ? "pill-ok" : "pill-bad");
   $("onlinePill").innerHTML = `<span class="pulse"></span>${d.online ? "En ligne" : "Hors ligne"}`;
-  setDot("dotDevice", d.online);
   if (!d.reading) { $("lastSeen").textContent = "Aucune mesure reçue pour ce réservoir"; return; }
 
   const r = d.reading;
@@ -205,22 +204,7 @@ function renderAlerts(alerts) {
 }
 
 function renderStatus(s) {
-  setDot("dotMqtt", s.mqtt_connected);
-  setDot("dotInflux", s.influxdb);
   state.lowLevel = s.config.low_level_pct;
-  const labels = {
-    empty_distance_cm: ["Distance à vide", "cm"], full_distance_cm: ["Distance plein", "cm"],
-    low_level_pct: ["Seuil niveau bas", "%"], rapid_drop_pct: ["Baisse rapide", "pts"],
-    rapid_drop_window_s: ["Fenêtre baisse", "s"], wet_consecutive: ["Bac humide après", "mesures"],
-    stale_after_s: ["Hors ligne après", "s"],
-  };
-  const items = [
-    ["Broker MQTT", s.mqtt_broker + (s.mqtt_connected ? " (connecté)" : " (déconnecté)")],
-    ["Stockage", s.influxdb ? "InfluxDB + SQLite" : "SQLite seul"],
-    ...Object.entries(s.config).map(([k, v]) => [labels[k]?.[0] || k, `${v} ${labels[k]?.[1] || ""}`]),
-  ];
-  $("configGrid").innerHTML = items.map(([k, v]) =>
-    `<div class="config-item"><div class="k">${escapeHtml(k)}</div><div class="v">${escapeHtml(v)}</div></div>`).join("");
 }
 
 // ---------- refresh loop ----------
@@ -241,7 +225,6 @@ async function refresh() {
     console.error(e);
     $("onlinePill").className = "pill pill-bad";
     $("onlinePill").innerHTML = `<span class="pulse"></span>API injoignable`;
-    ["dotMqtt", "dotInflux", "dotDevice"].forEach((id) => setDot(id, false));
   }
 }
 
@@ -302,7 +285,7 @@ const navObserver = new IntersectionObserver((entries) => {
       n.classList.toggle("active", n.dataset.section === en.target.id));
   });
 }, { rootMargin: "-40% 0px -55% 0px" });
-["overview", "charts", "alerts", "system"].forEach((id) => navObserver.observe($(id)));
+["overview", "charts", "alerts"].forEach((id) => navObserver.observe($(id)));
 
 // ---------- start ----------
 const savedTheme = localStorage.getItem("aquasmart-theme");
